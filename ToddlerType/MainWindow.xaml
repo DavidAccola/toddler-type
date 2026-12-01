@@ -13,31 +13,39 @@
         Deactivated="Window_Deactivated">
     
     <Grid>
-        <!-- RichTextBox has a built-in blinking caret -->
-        <RichTextBox x:Name="TypeArea"
-                     Background="Black"
-                     Foreground="White"
-                     CaretBrush="White"
-                     FontSize="72"
-                     FontFamily="Consolas"
-                     BorderThickness="0"
-                     Padding="30"
-                     IsReadOnly="False"
-                     AcceptsReturn="True"
-                     AcceptsTab="False"
-                     VerticalScrollBarVisibility="Hidden"
-                     HorizontalScrollBarVisibility="Disabled"
-                     Focusable="True">
-            <RichTextBox.Resources>
-                <!-- Remove default paragraph spacing -->
-                <Style TargetType="{x:Type Paragraph}">
-                    <Setter Property="Margin" Value="0"/>
-                    <Setter Property="LineHeight" Value="80"/>
-                </Style>
-            </RichTextBox.Resources>
-            <FlowDocument>
-                <Paragraph/>
-            </FlowDocument>
-        </RichTextBox>
+        <!-- External ScrollViewer with CanContentScroll=False allows pixel-level
+             smooth scrolling. The RichTextBox's own scrollbar is disabled so the
+             external one is in full control. -->
+        <ScrollViewer x:Name="OuterScroll"
+                      VerticalScrollBarVisibility="Hidden"
+                      HorizontalScrollBarVisibility="Disabled"
+                      CanContentScroll="False"
+                      Focusable="False"
+                      Background="Black">
+            <RichTextBox x:Name="TypeArea"
+                         Background="Black"
+                         Foreground="White"
+                         CaretBrush="White"
+                         FontSize="72"
+                         FontFamily="Consolas"
+                         BorderThickness="0"
+                         Padding="30"
+                         IsReadOnly="False"
+                         AcceptsReturn="True"
+                         AcceptsTab="False"
+                         VerticalScrollBarVisibility="Disabled"
+                         HorizontalScrollBarVisibility="Disabled"
+                         Focusable="True">
+                <RichTextBox.Resources>
+                    <Style TargetType="{x:Type Paragraph}">
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="LineHeight" Value="80"/>
+                    </Style>
+                </RichTextBox.Resources>
+                <FlowDocument>
+                    <Paragraph/>
+                </FlowDocument>
+            </RichTextBox>
+        </ScrollViewer>
     </Grid>
 </Window>

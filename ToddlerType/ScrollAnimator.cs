@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace ToddlerType;
 
@@ -13,20 +12,23 @@ namespace ToddlerType;
 ///   Storyboard animations hold the animated property at their final value
 ///   (FillBehavior=HoldEnd by default). Stopping and restarting on every keypress
 ///   causes the property to snap back momentarily before the new animation begins,
-///   producing visible stutter. Per-frame lerp avoids this entirely — we always
-///   read the true current offset and smoothly move toward the target.
+///   producing visible stutter. Per-frame fixed-step movement avoids this — we
+///   always read the true current offset and move a fixed number of pixels toward
+///   the target each frame.
+///
+/// Why external ScrollViewer with CanContentScroll=False:
+///   RichTextBox's internal ScrollViewer only scrolls by whole line heights, so
+///   sub-line pixel offsets snap immediately. The external ScrollViewer supports
+///   true pixel-level scrolling, making the animation visibly gradual.
 /// </summary>
 public class ScrollAnimator
 {
     private readonly ScrollViewer _scrollViewer;
 
-    // The offset we are animating toward
     private double _targetOffset;
-
-    // Whether we are currently animating
     private bool _isAnimating;
 
-    // Move at most this many pixels per frame (~60fps = ~300ms for one 84px line)
+    // Pixels moved per frame at ~60fps. 5px/frame ≈ 300ms for one 84px line.
     private const double PixelsPerFrame = 5.0;
     private const double StopThreshold = 0.5;
 
@@ -36,6 +38,10 @@ public class ScrollAnimator
         _targetOffset = scrollViewer.VerticalOffset;
     }
 
+    /// <summary>
+    /// Set a new scroll target. If already animating, just updates the target —
+    /// the render loop picks it up next frame with no restart or stutter.
+    /// </summary>
     public void ScrollTo(double targetOffset)
     {
         _targetOffset = Math.Max(0, targetOffset);
@@ -59,8 +65,6 @@ public class ScrollAnimator
             return;
         }
 
-        // Move a fixed number of pixels per frame toward target
-        // This ensures even small distances (one line) take a visible amount of time
         double step = Math.Min(Math.Abs(delta), PixelsPerFrame) * Math.Sign(delta);
         _scrollViewer.ScrollToVerticalOffset(current + step);
     }
@@ -73,7 +77,6 @@ public class ScrollAnimator
 
     /// <summary>
     /// Walks the visual tree to find the first child of type T.
-    /// Used to retrieve the internal ScrollViewer from a RichTextBox.
     /// </summary>
     public static T? FindVisualChild<T>(DependencyObject parent) where T : Visual
     {

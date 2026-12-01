@@ -64,13 +64,11 @@ public partial class MainWindow : Window
         _mouseHook.Install();
         TypeArea.Focus();
         
-        // The RichTextBox template may not be fully applied at Loaded time.
-        // ApplyTemplate() forces it, then we can walk the visual tree.
-        TypeArea.ApplyTemplate();
-        _scrollViewer = ScrollAnimator.FindVisualChild<ScrollViewer>(TypeArea);
-        
-        if (_scrollViewer != null)
-            _scrollAnimator = new ScrollAnimator(_scrollViewer);
+        // Use the outer ScrollViewer directly — it supports pixel-level scrolling
+        // (CanContentScroll="False"), unlike the RichTextBox's internal one which
+        // only snaps to whole line heights.
+        _scrollViewer = OuterScroll;
+        _scrollAnimator = new ScrollAnimator(_scrollViewer);
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
