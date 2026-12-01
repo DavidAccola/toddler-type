@@ -9,10 +9,15 @@
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>assets\toddlertype.ico</ApplicationIcon>
     <AssemblyTitle>ToddlerType</AssemblyTitle>
     <Product>ToddlerType</Product>
     <Description>A fullscreen typing app for toddlers</Description>
     <AssemblyName>ToddlerType</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\toddlertype.ico" LogicalName="ToddlerType.app.ico" />
+  </ItemGroup>
 
 </Project>

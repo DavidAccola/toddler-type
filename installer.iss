@@ -20,6 +20,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=installer-output
 OutputBaseFilename=ToddlerType Setup v{#MyAppVersion}
+SetupIconFile=ToddlerType\assets\toddlertype.ico
 VersionInfoVersion={#MyAppVersion}
 Compression=lzma
 SolidCompression=yes
