@@ -48,27 +48,8 @@ public partial class MainWindow : Window
         TypeArea.PreviewKeyUp += (s, e) => e.Handled = true;
         TypeArea.PreviewTextInput += (s, e) => e.Handled = true;
         
-        // Block context menu, and manually move caret on right-click.
-        // RichTextBox doesn't move the caret on right-click by default.
-        // We must use Dispatcher.BeginInvoke so our caret assignment runs AFTER
-        // WPF finishes processing the full mouse event chain — otherwise it gets
-        // overwritten by the control's own GotFocus/MouseDown handling.
+        // No context menu; block middle and extra buttons
         TypeArea.ContextMenu = null;
-        TypeArea.PreviewMouseRightButtonDown += (s, e) =>
-        {
-            var clickPoint = Mouse.GetPosition(TypeArea);
-            Dispatcher.BeginInvoke(() =>
-            {
-                var pos = TypeArea.GetPositionFromPoint(clickPoint, true);
-                if (pos != null)
-                {
-                    TypeArea.CaretPosition = pos;
-                    TypeArea.Focus();
-                }
-            });
-            e.Handled = true; // suppress context menu
-        };
-        // Block middle and extra buttons
         TypeArea.PreviewMouseDown += (s, e) => {
             if (e.ChangedButton != MouseButton.Left && e.ChangedButton != MouseButton.Right)
                 e.Handled = true;
@@ -82,14 +63,28 @@ public partial class MainWindow : Window
         _mouseHook.Install();
         TypeArea.Focus();
         
+        // Window-level right-click: move caret to click position.
+        // Handled here (not on TypeArea) because the ScrollViewer may swallow it.
+        // Using Dispatcher.BeginInvoke so it runs after WPF's own mouse handling.
+        PreviewMouseRightButtonDown += (s, ev) =>
+        {
+            var clickPoint = Mouse.GetPosition(TypeArea);
+            Dispatcher.BeginInvoke(() =>
+            {
+                var pos = TypeArea.GetPositionFromPoint(clickPoint, true);
+                if (pos != null)
+                {
+                    TypeArea.CaretPosition = pos;
+                    TypeArea.Focus();
+                }
+            });
+            ev.Handled = true;
+        };
         // Give both hooks the HWND so they only block input when we're the foreground window
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         _keyboardHook.MainWindowHandle = hwnd;
         _mouseHook.MainWindowHandle = hwnd;
         
-        // Use the outer ScrollViewer directly — it supports pixel-level scrolling
-        // (CanContentScroll="False"), unlike the RichTextBox's internal one which
-        // only snaps to whole line heights.
         _scrollAnimator = new ScrollAnimator(OuterScroll);
     }
 

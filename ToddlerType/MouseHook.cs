@@ -29,6 +29,11 @@ public class MouseHook : IDisposable
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+    private const uint GA_ROOT = 2; // Get the root window
+
     private const int WH_MOUSE_LL = 14;
     
     // Mouse messages
@@ -52,7 +57,9 @@ public class MouseHook : IDisposable
     public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
 
     private bool IsAppForeground =>
-        MainWindowHandle == IntPtr.Zero || GetForegroundWindow() == MainWindowHandle;
+        MainWindowHandle == IntPtr.Zero ||
+        GetForegroundWindow() == MainWindowHandle ||
+        GetAncestor(GetForegroundWindow(), GA_ROOT) == MainWindowHandle;
 
     public void Install()
     {

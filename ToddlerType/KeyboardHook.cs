@@ -32,6 +32,11 @@ public class KeyboardHook : IDisposable
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+    private const uint GA_ROOT = 2;
+
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_KEYUP = 0x0101;
@@ -101,7 +106,9 @@ public class KeyboardHook : IDisposable
     public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
 
     private bool IsAppForeground =>
-        MainWindowHandle == IntPtr.Zero || GetForegroundWindow() == MainWindowHandle;
+        MainWindowHandle == IntPtr.Zero ||
+        GetForegroundWindow() == MainWindowHandle ||
+        GetAncestor(GetForegroundWindow(), GA_ROOT) == MainWindowHandle;
 
     /// <summary>
     /// Event fired when a valid typing key is pressed. 
