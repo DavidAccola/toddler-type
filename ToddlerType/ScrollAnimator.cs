@@ -6,52 +6,69 @@ using System.Windows.Media.Animation;
 namespace ToddlerType;
 
 /// <summary>
-/// Provides smooth animated scrolling for a ScrollViewer using an attached
-/// dependency property (since ScrollViewer.VerticalOffset is read-only and
-/// cannot be animated directly).
-/// Based on: https://stackoverflow.com/questions/7153302/scroll-animation
+/// Smooth scroll animation using CompositionTarget.Rendering — a per-frame
+/// callback that runs in sync with WPF's render loop.
+///
+/// Why not Storyboard:
+///   Storyboard animations hold the animated property at their final value
+///   (FillBehavior=HoldEnd by default). Stopping and restarting on every keypress
+///   causes the property to snap back momentarily before the new animation begins,
+///   producing visible stutter. Per-frame lerp avoids this entirely — we always
+///   read the true current offset and smoothly move toward the target.
 /// </summary>
-public static class ScrollAnimator
+public class ScrollAnimator
 {
-    // Attached dependency property that calls ScrollToVerticalOffset on change.
-    // Because it's a real DependencyProperty, WPF's Storyboard can animate it.
-    public static readonly DependencyProperty VerticalOffsetProperty =
-        DependencyProperty.RegisterAttached(
-            "VerticalOffset",
-            typeof(double),
-            typeof(ScrollAnimator),
-            new UIPropertyMetadata(0.0, OnVerticalOffsetChanged));
+    private readonly ScrollViewer _scrollViewer;
 
-    public static void SetVerticalOffset(FrameworkElement target, double value)
-        => target.SetValue(VerticalOffsetProperty, value);
+    // The offset we are animating toward
+    private double _targetOffset;
 
-    public static double GetVerticalOffset(FrameworkElement target)
-        => (double)target.GetValue(VerticalOffsetProperty);
+    // Whether we are currently animating
+    private bool _isAnimating;
 
-    private static void OnVerticalOffsetChanged(DependencyObject target, DependencyPropertyChangedEventArgs e)
+    // Move at most this many pixels per frame (~60fps = ~300ms for one 84px line)
+    private const double PixelsPerFrame = 5.0;
+    private const double StopThreshold = 0.5;
+
+    public ScrollAnimator(ScrollViewer scrollViewer)
     {
-        if (target is ScrollViewer sv)
-            sv.ScrollToVerticalOffset((double)e.NewValue);
+        _scrollViewer = scrollViewer;
+        _targetOffset = scrollViewer.VerticalOffset;
     }
 
-    /// <summary>
-    /// Animates the ScrollViewer to the target vertical offset.
-    /// </summary>
-    public static void AnimateTo(ScrollViewer scrollViewer, double toOffset, double durationMs = 250)
+    public void ScrollTo(double targetOffset)
     {
-        var animation = new DoubleAnimation
-        {
-            From = scrollViewer.VerticalOffset,
-            To = toOffset,
-            DecelerationRatio = 0.4,
-            Duration = new Duration(TimeSpan.FromMilliseconds(durationMs))
-        };
+        _targetOffset = Math.Max(0, targetOffset);
 
-        var storyboard = new Storyboard();
-        storyboard.Children.Add(animation);
-        Storyboard.SetTarget(animation, scrollViewer);
-        Storyboard.SetTargetProperty(animation, new PropertyPath(VerticalOffsetProperty));
-        storyboard.Begin();
+        if (!_isAnimating)
+        {
+            _isAnimating = true;
+            CompositionTarget.Rendering += OnRendering;
+        }
+    }
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        double current = _scrollViewer.VerticalOffset;
+        double delta = _targetOffset - current;
+
+        if (Math.Abs(delta) < StopThreshold)
+        {
+            _scrollViewer.ScrollToVerticalOffset(_targetOffset);
+            StopAnimation();
+            return;
+        }
+
+        // Move a fixed number of pixels per frame toward target
+        // This ensures even small distances (one line) take a visible amount of time
+        double step = Math.Min(Math.Abs(delta), PixelsPerFrame) * Math.Sign(delta);
+        _scrollViewer.ScrollToVerticalOffset(current + step);
+    }
+
+    private void StopAnimation()
+    {
+        CompositionTarget.Rendering -= OnRendering;
+        _isAnimating = false;
     }
 
     /// <summary>

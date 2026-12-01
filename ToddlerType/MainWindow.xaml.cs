@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace ToddlerType;
 
@@ -18,6 +17,7 @@ public partial class MainWindow : Window
 
     // The internal ScrollViewer inside the RichTextBox — retrieved after load
     private ScrollViewer? _scrollViewer;
+    private ScrollAnimator? _scrollAnimator;
 
     public MainWindow()
     {
@@ -64,9 +64,13 @@ public partial class MainWindow : Window
         _mouseHook.Install();
         TypeArea.Focus();
         
-        // Retrieve the RichTextBox's internal ScrollViewer so we can animate it.
-        // Must be done after the visual tree is built (i.e., after Loaded).
+        // The RichTextBox template may not be fully applied at Loaded time.
+        // ApplyTemplate() forces it, then we can walk the visual tree.
+        TypeArea.ApplyTemplate();
         _scrollViewer = ScrollAnimator.FindVisualChild<ScrollViewer>(TypeArea);
+        
+        if (_scrollViewer != null)
+            _scrollAnimator = new ScrollAnimator(_scrollViewer);
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -232,10 +236,10 @@ public partial class MainWindow : Window
 
     private void ScrollToBottom()
     {
-        if (_scrollViewer == null) return;
+        if (_scrollViewer == null || _scrollAnimator == null) return;
         var target = _scrollViewer.ScrollableHeight;
         if (target > _scrollViewer.VerticalOffset)
-            ScrollAnimator.AnimateTo(_scrollViewer, target, durationMs: 200);
+            _scrollAnimator.ScrollTo(target);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)        { e.Handled = true; }
