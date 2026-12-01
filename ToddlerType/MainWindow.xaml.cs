@@ -55,8 +55,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
         };
         
-        // Disable drag-and-drop of text within the RichTextBox.
-        // Without this, clicking a selection and dragging triggers a text move operation.
+        // Disable drag-and-drop of text within the RichTextBox
         DataObject.AddCopyingHandler(TypeArea, (s, e) =>
         {
             if (e.IsDragDrop) e.CancelCommand();
@@ -74,33 +73,23 @@ public partial class MainWindow : Window
         _keyboardHook.MainWindowHandle = hwnd;
         _mouseHook.MainWindowHandle = hwnd;
 
-        // Right-click moves the caret. RichTextBox doesn't do this by default —
-        // we intercept at the Win32 level and manually set CaretPosition.
-        var hwndSource = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
-        hwndSource?.AddHook((IntPtr hwndMsg, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+        // Right-click moves the caret, same as left-click.
+        // RichTextBox only does this for left-click by default, so we handle it manually.
+        // Dispatcher.BeginInvoke defers the assignment until after WPF's own mouse
+        // event processing finishes, so our position doesn't get overwritten.
+        TypeArea.PreviewMouseRightButtonDown += (s, ev) =>
         {
-            const int WM_RBUTTONDOWN = 0x0204;
-            if (msg == WM_RBUTTONDOWN)
+            var clickPoint = Mouse.GetPosition(TypeArea);
+            Dispatcher.BeginInvoke(() =>
             {
-                // Decode cursor position from lParam (lo=X, hi=Y, in client coords)
-                int x = (short)(lParam.ToInt32() & 0xFFFF);
-                int y = (short)((lParam.ToInt32() >> 16) & 0xFFFF);
-                Dispatcher.BeginInvoke(() =>
+                var pos = TypeArea.GetPositionFromPoint(clickPoint, true);
+                if (pos != null)
                 {
-                    var clickPoint = new System.Windows.Point(x, y);
-                    // Transform from window client coords to TypeArea coords
-                    var typeAreaPoint = TypeArea.PointFromScreen(
-                        PointToScreen(clickPoint));
-                    var pos = TypeArea.GetPositionFromPoint(typeAreaPoint, true);
-                    if (pos != null)
-                    {
-                        TypeArea.CaretPosition = pos;
-                        TypeArea.Focus();
-                    }
-                });
-            }
-            return IntPtr.Zero;
-        });
+                    TypeArea.CaretPosition = pos;
+                    TypeArea.Focus();
+                }
+            });
+        };
 
         _scrollAnimator = new ScrollAnimator(OuterScroll);
     }
