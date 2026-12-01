@@ -29,6 +29,9 @@ public class KeyboardHook : IDisposable
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_KEYUP = 0x0101;
@@ -94,6 +97,15 @@ public class KeyboardHook : IDisposable
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
+    /// Set to the main window's HWND after the window is loaded.
+    /// When set, key blocking only applies while that window is the foreground window.
+    /// </summary>
+    public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
+
+    private bool IsAppForeground =>
+        MainWindowHandle == IntPtr.Zero || GetForegroundWindow() == MainWindowHandle;
+
+    /// <summary>
     /// Event fired when a valid typing key is pressed. 
     /// The char parameter is the character to insert (or '\b' for backspace, '\x7F' for delete).
     /// </summary>
@@ -135,7 +147,7 @@ public class KeyboardHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && IsEnabled)
+        if (nCode >= 0 && IsEnabled && IsAppForeground)
         {
             var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             int vkCode = (int)hookStruct.vkCode;

@@ -62,6 +62,9 @@ public partial class MainWindow : Window
         _mouseHook.Install();
         TypeArea.Focus();
         
+        // Give the hook the HWND so it only blocks keys when we're the foreground window
+        _keyboardHook.MainWindowHandle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        
         // Use the outer ScrollViewer directly — it supports pixel-level scrolling
         // (CanContentScroll="False"), unlike the RichTextBox's internal one which
         // only snaps to whole line heights.

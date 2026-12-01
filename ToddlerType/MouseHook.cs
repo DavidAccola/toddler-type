@@ -101,15 +101,13 @@ public class MouseHook : IDisposable
             if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP)
                 return (IntPtr)1;
 
-            // Block extra mouse buttons (X1, X2 - typically back/forward buttons)
+            // Block extra mouse buttons (X1, X2 - typically back/forward)
             if (msg == WM_XBUTTONDOWN || msg == WM_XBUTTONUP)
                 return (IntPtr)1;
 
-            // Allow scroll wheel - actually let's block it to prevent accidental scrolling
-            // that might confuse the toddler when combined with our auto-scroll
-            // Uncomment these lines if you want to block scroll:
-            // if (msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL)
-            //     return (IntPtr)1;
+            // Block scroll wheel — prevents it from fighting the smooth scroll animation
+            if (msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL)
+                return (IntPtr)1;
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
