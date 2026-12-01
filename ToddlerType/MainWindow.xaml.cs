@@ -54,6 +54,13 @@ public partial class MainWindow : Window
             if (e.ChangedButton != MouseButton.Left && e.ChangedButton != MouseButton.Right)
                 e.Handled = true;
         };
+        
+        // Disable drag-and-drop of text within the RichTextBox.
+        // Without this, clicking a selection and dragging triggers a text move operation.
+        DataObject.AddCopyingHandler(TypeArea, (s, e) =>
+        {
+            if (e.IsDragDrop) e.CancelCommand();
+        });
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
