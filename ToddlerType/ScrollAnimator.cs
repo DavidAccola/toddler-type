@@ -74,23 +74,4 @@ public class ScrollAnimator
         CompositionTarget.Rendering -= OnRendering;
         _isAnimating = false;
     }
-
-    /// <summary>
-    /// Walks the visual tree to find the first child of type T.
-    /// </summary>
-    public static T? FindVisualChild<T>(DependencyObject parent) where T : Visual
-    {
-        int count = VisualTreeHelper.GetChildrenCount(parent);
-        for (int i = 0; i < count; i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is T match)
-                return match;
-
-            var descendant = FindVisualChild<T>(child);
-            if (descendant != null)
-                return descendant;
-        }
-        return null;
-    }
 }

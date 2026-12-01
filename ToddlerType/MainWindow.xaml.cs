@@ -15,8 +15,6 @@ public partial class MainWindow : Window
     // Bright, vibrant colors that toddlers love
     private readonly SolidColorBrush[] _brightBrushes;
 
-    // The internal ScrollViewer inside the RichTextBox — retrieved after load
-    private ScrollViewer? _scrollViewer;
     private ScrollAnimator? _scrollAnimator;
 
     public MainWindow()
@@ -67,8 +65,7 @@ public partial class MainWindow : Window
         // Use the outer ScrollViewer directly — it supports pixel-level scrolling
         // (CanContentScroll="False"), unlike the RichTextBox's internal one which
         // only snaps to whole line heights.
-        _scrollViewer = OuterScroll;
-        _scrollAnimator = new ScrollAnimator(_scrollViewer);
+        _scrollAnimator = new ScrollAnimator(OuterScroll);
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -234,9 +231,9 @@ public partial class MainWindow : Window
 
     private void ScrollToBottom()
     {
-        if (_scrollViewer == null || _scrollAnimator == null) return;
-        var target = _scrollViewer.ScrollableHeight;
-        if (target > _scrollViewer.VerticalOffset)
+        if (_scrollAnimator == null) return;
+        var target = OuterScroll.ScrollableHeight;
+        if (target > OuterScroll.VerticalOffset)
             _scrollAnimator.ScrollTo(target);
     }
 
