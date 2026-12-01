@@ -6,8 +6,11 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyTitle>Toddler Type</AssemblyTitle>
-    <Product>Toddler Type</Product>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyTitle>ToddlerType</AssemblyTitle>
+    <Product>ToddlerType</Product>
     <Description>A fullscreen typing app for toddlers</Description>
     <AssemblyName>ToddlerType</AssemblyName>
   </PropertyGroup>
