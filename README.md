@@ -10,7 +10,7 @@ A fullscreen typing app for toddlers. Let your little one bash on the keyboard a
 - **Smooth scrolling** — animates smoothly when the text scrolls
 - **System key blocking** — Win key, Alt+Tab, Alt+F4, function keys, Ctrl combos all blocked
 - **Accessibility shortcut blocking** — StickyKeys, FilterKeys, ToggleKeys popups disabled
-- **Mouse protection** — only left-click works (for cursor positioning); right-click, middle-click, and scroll wheel are blocked
+- **Mouse protection** — only the dominant (primary) click works for cursor positioning; non-dominant click, middle-click, and scroll wheel are blocked
 
 ## Allowed Keys
 

@@ -29,11 +29,21 @@ public class MouseHook : IDisposable
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
+
+    private const int SM_SWAPBUTTON = 23;
+
+    // Returns true if Windows has mouse buttons swapped (left-handed mode)
+    private static bool AreMouseButtonsSwapped => GetSystemMetrics(SM_SWAPBUTTON) != 0;
+
     private const int WH_MOUSE_LL = 14;
     
     // Mouse messages
+    private const int WM_LBUTTONDOWN = 0x0201;
+    private const int WM_LBUTTONUP   = 0x0202;
     private const int WM_RBUTTONDOWN = 0x0204;
-    private const int WM_RBUTTONUP = 0x0205;
+    private const int WM_RBUTTONUP   = 0x0205;
     private const int WM_MBUTTONDOWN = 0x0207;
     private const int WM_MBUTTONUP = 0x0208;
     private const int WM_XBUTTONDOWN = 0x020B;
@@ -85,9 +95,13 @@ public class MouseHook : IDisposable
         if (nCode >= 0 && IsAppForeground)
         {
             int msg = (int)wParam;
+            bool swapped = AreMouseButtonsSwapped;
 
-            // Block right mouse button
-            if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP)
+            // Block the non-dominant button (whichever physical button Windows
+            // considers secondary, taking swap setting into account)
+            bool isNonDominantDown = swapped ? msg == WM_LBUTTONDOWN : msg == WM_RBUTTONDOWN;
+            bool isNonDominantUp   = swapped ? msg == WM_LBUTTONUP   : msg == WM_RBUTTONUP;
+            if (isNonDominantDown || isNonDominantUp)
                 return (IntPtr)1;
 
             // Block middle mouse button
