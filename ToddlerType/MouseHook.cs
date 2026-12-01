@@ -26,6 +26,9 @@ public class MouseHook : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     private const int WH_MOUSE_LL = 14;
     
     // Mouse messages
@@ -63,6 +66,15 @@ public class MouseHook : IDisposable
 
     public bool IsEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Set to the main window's HWND after the window is loaded.
+    /// Mouse blocking only applies while that window is the foreground window.
+    /// </summary>
+    public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
+
+    private bool IsAppForeground =>
+        MainWindowHandle == IntPtr.Zero || GetForegroundWindow() == MainWindowHandle;
+
     public void Install()
     {
         if (_hookHandle != IntPtr.Zero) return;
@@ -89,7 +101,7 @@ public class MouseHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && IsEnabled)
+        if (nCode >= 0 && IsEnabled && IsAppForeground)
         {
             int msg = (int)wParam;
 
