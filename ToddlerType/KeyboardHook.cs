@@ -94,8 +94,6 @@ public class KeyboardHook : IDisposable
     private LowLevelKeyboardProc? _hookProc;
     private bool _disposed;
 
-    public bool IsEnabled { get; set; } = true;
-
     /// <summary>
     /// Set to the main window's HWND after the window is loaded.
     /// When set, key blocking only applies while that window is the foreground window.
@@ -147,7 +145,7 @@ public class KeyboardHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && IsEnabled && IsAppForeground)
+        if (nCode >= 0 && IsAppForeground)
         {
             var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             int vkCode = (int)hookStruct.vkCode;
@@ -192,12 +190,9 @@ public class KeyboardHook : IDisposable
             if (vkCode == VK_SNAPSHOT || vkCode == VK_PAUSE || vkCode == VK_APPS)
                 return (IntPtr)1;
 
-            // BLOCK: Insert, Page Up/Down, Home, End (but allow arrow keys for cursor movement? Actually let's block them too for simplicity)
-            if (vkCode == VK_INSERT || vkCode == VK_PRIOR || vkCode == VK_NEXT || vkCode == VK_HOME || vkCode == VK_END)
-                return (IntPtr)1;
-
-            // BLOCK: Arrow keys (toddler doesn't need them, can click instead)
-            if (vkCode == VK_LEFT || vkCode == VK_UP || vkCode == VK_RIGHT || vkCode == VK_DOWN)
+            // BLOCK: Insert, Page Up/Down, Home, End, arrow keys — toddler uses mouse clicks to reposition
+            if (vkCode == VK_INSERT || vkCode == VK_PRIOR || vkCode == VK_NEXT || vkCode == VK_HOME || vkCode == VK_END
+                || vkCode == VK_LEFT || vkCode == VK_UP || vkCode == VK_RIGHT || vkCode == VK_DOWN)
                 return (IntPtr)1;
 
             // BLOCK: Any Ctrl+key combo except Ctrl+Shift+Del (already handled above)

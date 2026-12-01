@@ -64,8 +64,6 @@ public class MouseHook : IDisposable
     private LowLevelMouseProc? _hookProc;
     private bool _disposed;
 
-    public bool IsEnabled { get; set; } = true;
-
     /// <summary>
     /// Set to the main window's HWND after the window is loaded.
     /// Mouse blocking only applies while that window is the foreground window.
@@ -101,7 +99,7 @@ public class MouseHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && IsEnabled && IsAppForeground)
+        if (nCode >= 0 && IsAppForeground)
         {
             int msg = (int)wParam;
 
