@@ -55,6 +55,19 @@ public partial class MainWindow : Window
                 e.Handled = true;
         };
         
+        // Prevent double-click (word select) and triple-click (line select).
+        // On multi-click, just move the caret to where they clicked instead.
+        TypeArea.PreviewMouseLeftButtonDown += (s, e) =>
+        {
+            if (e.ClickCount >= 2)
+            {
+                var pos = TypeArea.GetPositionFromPoint(e.GetPosition(TypeArea), true);
+                if (pos != null)
+                    TypeArea.CaretPosition = pos;
+                e.Handled = true;
+            }
+        };
+        
         // Disable drag-and-drop within the RichTextBox.
         // Per Microsoft docs: handle the Preview drag events and mark as handled
         // to replace/disable the built-in drag-and-drop on TextBox/RichTextBox.

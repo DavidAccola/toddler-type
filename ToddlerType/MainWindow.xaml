@@ -26,7 +26,6 @@
                          Background="Black"
                          Foreground="White"
                          CaretBrush="White"
-                         SelectionOpacity="0"
                          FontSize="72"
                          FontFamily="Consolas"
                          BorderThickness="0"
