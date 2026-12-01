@@ -19,6 +19,10 @@ A fullscreen typing app for toddlers. Let your little one bash on the keyboard a
 - Punctuation: `` ~`!@#$%^&*()_+-=[]{}|;':",./<>? ``
 - Space, Enter, Backspace, Delete
 
+> **Note:** Key mapping is hardcoded for **US QWERTY** keyboards. On other layouts
+> (AZERTY, QWERTZ, Dvorak, etc.) punctuation and some symbol keys will produce
+> incorrect characters.
+
 ## Exit
 
 Press **Ctrl+Shift+Delete** to close the app. This is the only way out!

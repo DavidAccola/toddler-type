@@ -116,7 +116,6 @@ public class KeyboardHook : IDisposable
         public bool IsBackspace => VirtualKey == VK_BACK;
         public bool IsDelete => VirtualKey == VK_DELETE;
         public bool IsEnter => VirtualKey == VK_RETURN;
-        public bool IsShiftHeld { get; init; }
     }
 
     public void Install()
@@ -211,28 +210,28 @@ public class KeyboardHook : IDisposable
                 // Backspace
                 if (vkCode == VK_BACK)
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\b', IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\b' });
                     return (IntPtr)1; // Handle it ourselves
                 }
 
                 // Delete
                 if (vkCode == VK_DELETE)
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\x7F', IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\x7F' });
                     return (IntPtr)1;
                 }
 
                 // Enter
                 if (vkCode == VK_RETURN)
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\n', IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\n' });
                     return (IntPtr)1;
                 }
 
                 // Space
                 if (vkCode == VK_SPACE)
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ' ', IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ' ' });
                     return (IntPtr)1;
                 }
 
@@ -242,7 +241,7 @@ public class KeyboardHook : IDisposable
                     bool capsLock = (GetAsyncKeyState(VK_CAPITAL) & 0x0001) != 0;
                     bool uppercase = isShiftHeld ^ capsLock;
                     ch = uppercase ? (char)vkCode : (char)(vkCode + 32);
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
 
@@ -259,7 +258,7 @@ public class KeyboardHook : IDisposable
                     {
                         ch = (char)vkCode;
                     }
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
 
@@ -267,7 +266,7 @@ public class KeyboardHook : IDisposable
                 if (vkCode >= 0x60 && vkCode <= 0x69)
                 {
                     ch = (char)('0' + (vkCode - 0x60));
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
 
@@ -283,7 +282,7 @@ public class KeyboardHook : IDisposable
                 };
                 if (ch != '\0')
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
 
@@ -317,7 +316,7 @@ public class KeyboardHook : IDisposable
                 };
                 if (ch != '\0')
                 {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
             }

@@ -38,25 +38,8 @@ public class MouseHook : IDisposable
     private const int WM_MBUTTONUP = 0x0208;
     private const int WM_XBUTTONDOWN = 0x020B;
     private const int WM_XBUTTONUP = 0x020C;
-    private const int WM_MOUSEWHEEL = 0x020A;      // Block scroll wheel too? Optional
-    private const int WM_MOUSEHWHEEL = 0x020E;     // Horizontal scroll
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MSLLHOOKSTRUCT
-    {
-        public POINT pt;
-        public uint mouseData;
-        public uint flags;
-        public uint time;
-        public IntPtr dwExtraInfo;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct POINT
-    {
-        public int x;
-        public int y;
-    }
+    private const int WM_MOUSEWHEEL  = 0x020A;  // Vertical scroll
+    private const int WM_MOUSEHWHEEL = 0x020E;  // Horizontal scroll
 
     #endregion
 
