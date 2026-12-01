@@ -26,6 +26,7 @@
                          Background="Black"
                          Foreground="White"
                          CaretBrush="White"
+                         SelectionOpacity="0"
                          FontSize="72"
                          FontFamily="Consolas"
                          BorderThickness="0"
@@ -33,6 +34,7 @@
                          IsReadOnly="False"
                          AcceptsReturn="True"
                          AcceptsTab="False"
+                         AllowDrop="False"
                          VerticalScrollBarVisibility="Disabled"
                          HorizontalScrollBarVisibility="Disabled"
                          Focusable="True">
