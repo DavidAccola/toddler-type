@@ -1,0 +1,344 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace ToddlerType;
+
+/// <summary>
+/// Low-level keyboard hook that blocks system keys (Win, Alt+Tab, Alt+F4, etc.)
+/// but allows normal typing keys through.
+/// </summary>
+public class KeyboardHook : IDisposable
+{
+    #region P/Invoke
+
+    private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    private const int WH_KEYBOARD_LL = 13;
+    private const int WM_KEYDOWN = 0x0100;
+    private const int WM_KEYUP = 0x0101;
+    private const int WM_SYSKEYDOWN = 0x0104;
+    private const int WM_SYSKEYUP = 0x0105;
+
+    // Virtual key codes
+    private const int VK_BACK = 0x08;      // Backspace
+    private const int VK_TAB = 0x09;
+    private const int VK_RETURN = 0x0D;    // Enter
+    private const int VK_SHIFT = 0x10;
+    private const int VK_CONTROL = 0x11;
+    private const int VK_MENU = 0x12;      // Alt
+    private const int VK_PAUSE = 0x13;
+    private const int VK_CAPITAL = 0x14;   // Caps Lock
+    private const int VK_ESCAPE = 0x1B;
+    private const int VK_SPACE = 0x20;
+    private const int VK_PRIOR = 0x21;     // Page Up
+    private const int VK_NEXT = 0x22;      // Page Down
+    private const int VK_END = 0x23;
+    private const int VK_HOME = 0x24;
+    private const int VK_LEFT = 0x25;
+    private const int VK_UP = 0x26;
+    private const int VK_RIGHT = 0x27;
+    private const int VK_DOWN = 0x28;
+    private const int VK_SNAPSHOT = 0x2C;  // Print Screen
+    private const int VK_INSERT = 0x2D;
+    private const int VK_DELETE = 0x2E;
+    private const int VK_LWIN = 0x5B;
+    private const int VK_RWIN = 0x5C;
+    private const int VK_APPS = 0x5D;      // Context menu key
+    private const int VK_F1 = 0x70;
+    private const int VK_F2 = 0x71;
+    private const int VK_F3 = 0x72;
+    private const int VK_F4 = 0x73;
+    private const int VK_F5 = 0x74;
+    private const int VK_F6 = 0x75;
+    private const int VK_F7 = 0x76;
+    private const int VK_F8 = 0x77;
+    private const int VK_F9 = 0x78;
+    private const int VK_F10 = 0x79;
+    private const int VK_F11 = 0x7A;
+    private const int VK_F12 = 0x7B;
+    private const int VK_NUMLOCK = 0x90;
+    private const int VK_SCROLL = 0x91;    // Scroll Lock
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode;
+        public uint scanCode;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    #endregion
+
+    private IntPtr _hookHandle = IntPtr.Zero;
+    private LowLevelKeyboardProc? _hookProc;
+    private bool _disposed;
+
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Event fired when a valid typing key is pressed. 
+    /// The char parameter is the character to insert (or '\b' for backspace, '\x7F' for delete).
+    /// </summary>
+    public event Action<KeyEventInfo>? KeyPressed;
+
+    public class KeyEventInfo
+    {
+        public int VirtualKey { get; init; }
+        public char Character { get; init; }
+        public bool IsBackspace => VirtualKey == VK_BACK;
+        public bool IsDelete => VirtualKey == VK_DELETE;
+        public bool IsEnter => VirtualKey == VK_RETURN;
+        public bool IsShiftHeld { get; init; }
+    }
+
+    public void Install()
+    {
+        if (_hookHandle != IntPtr.Zero) return;
+
+        _hookProc = HookCallback;
+        using var curProcess = Process.GetCurrentProcess();
+        using var curModule = curProcess.MainModule!;
+        _hookHandle = SetWindowsHookEx(WH_KEYBOARD_LL, _hookProc, GetModuleHandle(curModule.ModuleName), 0);
+
+        if (_hookHandle == IntPtr.Zero)
+        {
+            throw new InvalidOperationException($"Failed to install keyboard hook. Error: {Marshal.GetLastWin32Error()}");
+        }
+    }
+
+    public void Uninstall()
+    {
+        if (_hookHandle != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_hookHandle);
+            _hookHandle = IntPtr.Zero;
+        }
+    }
+
+    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0 && IsEnabled)
+        {
+            var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            int vkCode = (int)hookStruct.vkCode;
+            int msg = (int)wParam;
+
+            bool isKeyDown = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+            bool isAltHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+            bool isCtrlHeld = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+            bool isShiftHeld = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+
+            // SECRET EXIT: Ctrl+Shift+Delete
+            if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isShiftHeld)
+            {
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    System.Windows.Application.Current.Shutdown();
+                });
+                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+            }
+
+            // BLOCK: Windows keys always
+            if (vkCode == VK_LWIN || vkCode == VK_RWIN)
+                return (IntPtr)1;
+
+            // BLOCK: Alt+Tab, Alt+Esc, Alt+F4
+            if (isAltHeld && (vkCode == VK_TAB || vkCode == VK_ESCAPE || vkCode == VK_F4))
+                return (IntPtr)1;
+
+            // BLOCK: Ctrl+Esc (Start menu)
+            if (isCtrlHeld && vkCode == VK_ESCAPE)
+                return (IntPtr)1;
+
+            // BLOCK: All function keys F1-F12
+            if (vkCode >= VK_F1 && vkCode <= VK_F12)
+                return (IntPtr)1;
+
+            // BLOCK: Tab (could switch focus), Escape alone
+            if (vkCode == VK_TAB || vkCode == VK_ESCAPE)
+                return (IntPtr)1;
+
+            // BLOCK: Print Screen, Pause, context menu key
+            if (vkCode == VK_SNAPSHOT || vkCode == VK_PAUSE || vkCode == VK_APPS)
+                return (IntPtr)1;
+
+            // BLOCK: Insert, Page Up/Down, Home, End (but allow arrow keys for cursor movement? Actually let's block them too for simplicity)
+            if (vkCode == VK_INSERT || vkCode == VK_PRIOR || vkCode == VK_NEXT || vkCode == VK_HOME || vkCode == VK_END)
+                return (IntPtr)1;
+
+            // BLOCK: Arrow keys (toddler doesn't need them, can click instead)
+            if (vkCode == VK_LEFT || vkCode == VK_UP || vkCode == VK_RIGHT || vkCode == VK_DOWN)
+                return (IntPtr)1;
+
+            // BLOCK: Any Ctrl+key combo except Ctrl+Shift+Del (already handled above)
+            if (isCtrlHeld)
+                return (IntPtr)1;
+
+            // BLOCK: Any Alt+key combo
+            if (isAltHeld)
+                return (IntPtr)1;
+
+            // ALLOW and handle: Typing keys
+            if (isKeyDown)
+            {
+                char ch = '\0';
+
+                // Backspace
+                if (vkCode == VK_BACK)
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\b', IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1; // Handle it ourselves
+                }
+
+                // Delete
+                if (vkCode == VK_DELETE)
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\x7F', IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Enter
+                if (vkCode == VK_RETURN)
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\n', IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Space
+                if (vkCode == VK_SPACE)
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ' ', IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Letters A-Z (0x41 - 0x5A)
+                if (vkCode >= 0x41 && vkCode <= 0x5A)
+                {
+                    bool capsLock = (GetAsyncKeyState(VK_CAPITAL) & 0x0001) != 0;
+                    bool uppercase = isShiftHeld ^ capsLock;
+                    ch = uppercase ? (char)vkCode : (char)(vkCode + 32);
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Numbers 0-9 (0x30 - 0x39) and their shift symbols
+                if (vkCode >= 0x30 && vkCode <= 0x39)
+                {
+                    if (isShiftHeld)
+                    {
+                        // Shift+number gives symbols: )!@#$%^&*(
+                        char[] shiftSymbols = { ')', '!', '@', '#', '$', '%', '^', '&', '*', '(' };
+                        ch = shiftSymbols[vkCode - 0x30];
+                    }
+                    else
+                    {
+                        ch = (char)vkCode;
+                    }
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Numpad 0-9 (0x60 - 0x69)
+                if (vkCode >= 0x60 && vkCode <= 0x69)
+                {
+                    ch = (char)('0' + (vkCode - 0x60));
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // Numpad operators
+                ch = vkCode switch
+                {
+                    0x6A => '*', // Multiply
+                    0x6B => '+', // Add
+                    0x6D => '-', // Subtract
+                    0x6E => '.', // Decimal
+                    0x6F => '/', // Divide
+                    _ => '\0'
+                };
+                if (ch != '\0')
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+
+                // OEM keys (punctuation) - US keyboard layout
+                // These vary by keyboard layout but we'll handle US standard
+                ch = (vkCode, isShiftHeld) switch
+                {
+                    (0xBA, false) => ';',   // OEM_1 (;:)
+                    (0xBA, true) => ':',
+                    (0xBB, false) => '=',   // OEM_PLUS (=+)
+                    (0xBB, true) => '+',
+                    (0xBC, false) => ',',   // OEM_COMMA (,<)
+                    (0xBC, true) => '<',
+                    (0xBD, false) => '-',   // OEM_MINUS (-_)
+                    (0xBD, true) => '_',
+                    (0xBE, false) => '.',   // OEM_PERIOD (.>)
+                    (0xBE, true) => '>',
+                    (0xBF, false) => '/',   // OEM_2 (/?)
+                    (0xBF, true) => '?',
+                    (0xC0, false) => '`',   // OEM_3 (`~)
+                    (0xC0, true) => '~',
+                    (0xDB, false) => '[',   // OEM_4 ([{)
+                    (0xDB, true) => '{',
+                    (0xDC, false) => '\\',  // OEM_5 (\|)
+                    (0xDC, true) => '|',
+                    (0xDD, false) => ']',   // OEM_6 (]})
+                    (0xDD, true) => '}',
+                    (0xDE, false) => '\'',  // OEM_7 ('")
+                    (0xDE, true) => '"',
+                    _ => '\0'
+                };
+                if (ch != '\0')
+                {
+                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch, IsShiftHeld = isShiftHeld });
+                    return (IntPtr)1;
+                }
+            }
+
+            // Block modifier keys from doing anything on their own
+            if (vkCode == VK_SHIFT || vkCode == VK_CONTROL || vkCode == VK_MENU ||
+                vkCode == VK_CAPITAL || vkCode == VK_NUMLOCK || vkCode == VK_SCROLL)
+            {
+                // Let these through so shift/caps work, but don't fire events
+                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+            }
+        }
+
+        return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+    }
+
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            Uninstall();
+            _disposed = true;
+        }
+        GC.SuppressFinalize(this);
+    }
+
+    ~KeyboardHook()
+    {
+        Dispose();
+    }
+}
