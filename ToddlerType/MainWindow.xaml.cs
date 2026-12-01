@@ -68,6 +68,14 @@ public partial class MainWindow : Window
             }
         };
         
+        // Prevent drag-and-drop: when the mouse moves with button held, mark as
+        // handled to stop the RichTextBox from initiating a drag gesture.
+        TypeArea.PreviewMouseMove += (s, e) =>
+        {
+            if (e.LeftButton == MouseButtonState.Pressed)
+                e.Handled = true;
+        };
+        
         // Disable drag-and-drop within the RichTextBox.
         // Per Microsoft docs: handle the Preview drag events and mark as handled
         // to replace/disable the built-in drag-and-drop on TextBox/RichTextBox.
