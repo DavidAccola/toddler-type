@@ -48,14 +48,24 @@ public partial class MainWindow : Window
         TypeArea.PreviewKeyUp += (s, e) => e.Handled = true;
         TypeArea.PreviewTextInput += (s, e) => e.Handled = true;
         
-        // Block context menu, and manually move caret on right-click
-        // (RichTextBox only moves caret on left-click by default)
+        // Block context menu, and manually move caret on right-click.
+        // RichTextBox doesn't move the caret on right-click by default.
+        // We must use Dispatcher.BeginInvoke so our caret assignment runs AFTER
+        // WPF finishes processing the full mouse event chain — otherwise it gets
+        // overwritten by the control's own GotFocus/MouseDown handling.
         TypeArea.ContextMenu = null;
         TypeArea.PreviewMouseRightButtonDown += (s, e) =>
         {
-            var pos = TypeArea.GetPositionFromPoint(Mouse.GetPosition(TypeArea), true);
-            if (pos != null)
-                TypeArea.CaretPosition = pos;
+            var clickPoint = Mouse.GetPosition(TypeArea);
+            Dispatcher.BeginInvoke(() =>
+            {
+                var pos = TypeArea.GetPositionFromPoint(clickPoint, true);
+                if (pos != null)
+                {
+                    TypeArea.CaretPosition = pos;
+                    TypeArea.Focus();
+                }
+            });
             e.Handled = true; // suppress context menu
         };
         // Block middle and extra buttons
