@@ -48,11 +48,9 @@ public partial class MainWindow : Window
         TypeArea.PreviewKeyUp += (s, e) => e.Handled = true;
         TypeArea.PreviewTextInput += (s, e) => e.Handled = true;
         
-        // Block context menu and non-left mouse
+        // Block context menu (right-click repositions cursor, but we don't want the menu)
         TypeArea.ContextMenu = null;
-        TypeArea.PreviewMouseRightButtonDown += (s, e) => e.Handled = true;
-        TypeArea.PreviewMouseRightButtonUp += (s, e) => e.Handled = true;
-        TypeArea.PreviewMouseDown += (s, e) => { if (e.ChangedButton != MouseButton.Left) e.Handled = true; };
+        TypeArea.PreviewMouseDown += (s, e) => { if (e.ChangedButton != MouseButton.Left && e.ChangedButton != MouseButton.Right) e.Handled = true; };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)

@@ -31,14 +31,11 @@ public class MouseHook : IDisposable
 
     private const int WH_MOUSE_LL = 14;
     
-    // Mouse messages — these are LOGICAL (not physical) button identifiers.
-    // WM_RBUTTONDOWN = secondary (non-dominant) button regardless of swap setting.
-    private const int WM_RBUTTONDOWN = 0x0204;
-    private const int WM_RBUTTONUP   = 0x0205;
+    // Mouse messages
     private const int WM_MBUTTONDOWN = 0x0207;
-    private const int WM_MBUTTONUP = 0x0208;
+    private const int WM_MBUTTONUP   = 0x0208;
     private const int WM_XBUTTONDOWN = 0x020B;
-    private const int WM_XBUTTONUP = 0x020C;
+    private const int WM_XBUTTONUP   = 0x020C;
     private const int WM_MOUSEWHEEL  = 0x020A;  // Vertical scroll
     private const int WM_MOUSEHWHEEL = 0x020E;  // Horizontal scroll
 
@@ -86,13 +83,6 @@ public class MouseHook : IDisposable
         if (nCode >= 0 && IsAppForeground)
         {
             int msg = (int)wParam;
-
-            // Block the secondary (non-dominant) button.
-            // WM_RBUTTONDOWN is already the logical secondary button message —
-            // Windows translates physical→logical before the hook fires, so this
-            // correctly handles both normal and swapped (left-handed) mouse settings.
-            if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP)
-                return (IntPtr)1;
 
             // Block middle mouse button
             if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP)
