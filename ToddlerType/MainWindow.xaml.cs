@@ -55,11 +55,13 @@ public partial class MainWindow : Window
                 e.Handled = true;
         };
         
-        // Disable drag-and-drop of text within the RichTextBox
-        DataObject.AddCopyingHandler(TypeArea, (s, e) =>
-        {
-            if (e.IsDragDrop) e.CancelCommand();
-        });
+        // Disable drag-and-drop within the RichTextBox.
+        // Per Microsoft docs: handle the Preview drag events and mark as handled
+        // to replace/disable the built-in drag-and-drop on TextBox/RichTextBox.
+        DataObject.AddCopyingHandler(TypeArea, (s, e) => { if (e.IsDragDrop) e.CancelCommand(); });
+        TypeArea.PreviewDragEnter += (s, e) => e.Handled = true;
+        TypeArea.PreviewDragOver  += (s, e) => e.Handled = true;
+        TypeArea.PreviewDrop      += (s, e) => e.Handled = true;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
