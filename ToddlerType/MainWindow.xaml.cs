@@ -63,28 +63,38 @@ public partial class MainWindow : Window
         _mouseHook.Install();
         TypeArea.Focus();
         
-        // Window-level right-click: move caret to click position.
-        // Handled here (not on TypeArea) because the ScrollViewer may swallow it.
-        // Using Dispatcher.BeginInvoke so it runs after WPF's own mouse handling.
-        PreviewMouseRightButtonDown += (s, ev) =>
-        {
-            var clickPoint = Mouse.GetPosition(TypeArea);
-            Dispatcher.BeginInvoke(() =>
-            {
-                var pos = TypeArea.GetPositionFromPoint(clickPoint, true);
-                if (pos != null)
-                {
-                    TypeArea.CaretPosition = pos;
-                    TypeArea.Focus();
-                }
-            });
-            ev.Handled = true;
-        };
-        // Give both hooks the HWND so they only block input when we're the foreground window
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         _keyboardHook.MainWindowHandle = hwnd;
         _mouseHook.MainWindowHandle = hwnd;
-        
+
+        // Right-click moves the caret. RichTextBox doesn't do this by default —
+        // we intercept at the Win32 level and manually set CaretPosition.
+        var hwndSource = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
+        hwndSource?.AddHook((IntPtr hwndMsg, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+        {
+            const int WM_RBUTTONDOWN = 0x0204;
+            if (msg == WM_RBUTTONDOWN)
+            {
+                // Decode cursor position from lParam (lo=X, hi=Y, in client coords)
+                int x = (short)(lParam.ToInt32() & 0xFFFF);
+                int y = (short)((lParam.ToInt32() >> 16) & 0xFFFF);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    var clickPoint = new System.Windows.Point(x, y);
+                    // Transform from window client coords to TypeArea coords
+                    var typeAreaPoint = TypeArea.PointFromScreen(
+                        PointToScreen(clickPoint));
+                    var pos = TypeArea.GetPositionFromPoint(typeAreaPoint, true);
+                    if (pos != null)
+                    {
+                        TypeArea.CaretPosition = pos;
+                        TypeArea.Focus();
+                    }
+                });
+            }
+            return IntPtr.Zero;
+        });
+
         _scrollAnimator = new ScrollAnimator(OuterScroll);
     }
 
