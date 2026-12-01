@@ -48,9 +48,21 @@ public partial class MainWindow : Window
         TypeArea.PreviewKeyUp += (s, e) => e.Handled = true;
         TypeArea.PreviewTextInput += (s, e) => e.Handled = true;
         
-        // Block context menu (right-click repositions cursor, but we don't want the menu)
+        // Block context menu, and manually move caret on right-click
+        // (RichTextBox only moves caret on left-click by default)
         TypeArea.ContextMenu = null;
-        TypeArea.PreviewMouseDown += (s, e) => { if (e.ChangedButton != MouseButton.Left && e.ChangedButton != MouseButton.Right) e.Handled = true; };
+        TypeArea.PreviewMouseRightButtonDown += (s, e) =>
+        {
+            var pos = TypeArea.GetPositionFromPoint(Mouse.GetPosition(TypeArea), true);
+            if (pos != null)
+                TypeArea.CaretPosition = pos;
+            e.Handled = true; // suppress context menu
+        };
+        // Block middle and extra buttons
+        TypeArea.PreviewMouseDown += (s, e) => {
+            if (e.ChangedButton != MouseButton.Left && e.ChangedButton != MouseButton.Right)
+                e.Handled = true;
+        };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
