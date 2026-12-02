@@ -104,6 +104,14 @@ public class KeyboardHook : IDisposable
     private bool _disposed;
     private System.Windows.Threading.DispatcherTimer? _watchdog;
 
+    // Track when Ctrl and Alt were last pressed.
+    // GetAsyncKeyState is unreliable when we block keys.
+    // LLKHF_ALTDOWN in the hook struct is also stripped by the kernel during Ctrl+Alt+Del.
+    // Timestamp tracking is the only reliable approach.
+    private DateTime _lastCtrlDown = DateTime.MinValue;
+    private DateTime _lastAltDown = DateTime.MinValue;
+    private static readonly TimeSpan CtrlAltWindow = TimeSpan.FromMilliseconds(2000);
+
     /// <summary>
     /// Set to the main window's HWND after the window is loaded.
     /// When set, key blocking only applies while that window is the foreground window.
@@ -228,6 +236,8 @@ public class KeyboardHook : IDisposable
         // GetAsyncKeyState reads physical key state regardless of what our hook did.
         if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isAltHeld)
         {
+            // Log synchronously from hook thread — don't trust dispatcher to run
+            // before the security screen kills our message pump
             Logger.Log("[KeyboardHook] Ctrl+Alt+Delete detected — firing cleanup");
             CtrlAltDeleteDetected?.Invoke();
             return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
@@ -290,16 +300,39 @@ public class KeyboardHook : IDisposable
             vkCode == VK_CAPITAL || vkCode == VK_NUMLOCK || vkCode == VK_SCROLL)
             return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
 
-        // Block Ctrl and Alt keys themselves (not just combos)
+        // Block Ctrl and Alt — record press timestamps for Ctrl+Alt+Delete detection.
+        // Neither GetAsyncKeyState nor LLKHF_ALTDOWN are reliable when we block keys
+        // or during the kernel's SAS processing. Timestamps are the only reliable approach.
         if (vkCode == VK_CONTROL || vkCode == VK_LCONTROL || vkCode == VK_RCONTROL ||
             vkCode == VK_MENU || vkCode == VK_LMENU || vkCode == VK_RMENU)
         {
+            if (isKeyDown)
+            {
+                if (vkCode == VK_CONTROL || vkCode == VK_LCONTROL || vkCode == VK_RCONTROL)
+                    _lastCtrlDown = DateTime.Now;
+                else
+                    _lastAltDown = DateTime.Now;
+            }
             return (IntPtr)1;
         }
 
         // TYPING KEY HANDLING — always, regardless of foreground state
         if (!isKeyDown)
             return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+
+        // Ctrl+Alt+Delete detection via timestamps
+        if (vkCode == VK_DELETE)
+        {
+            var now = DateTime.Now;
+            bool ctrlRecent = (now - _lastCtrlDown) < CtrlAltWindow;
+            bool altRecent  = (now - _lastAltDown)  < CtrlAltWindow;
+            if (ctrlRecent && altRecent)
+            {
+                Logger.Log("[KeyboardHook] Ctrl+Alt+Delete detected — firing cleanup");
+                CtrlAltDeleteDetected?.Invoke();
+                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+            }
+        }
 
         char ch = '\0';
 

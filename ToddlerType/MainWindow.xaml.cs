@@ -89,7 +89,19 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        Logger.Log("[App] Started");
+        // DEBUG: Unique color dot each build — seed from exe timestamp so it changes every publish
+        try
+        {
+            var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName;
+            var buildTime = System.IO.File.GetLastWriteTime(exePath);
+            var rng = new Random(buildTime.GetHashCode());
+            Color[] debugColors = [Colors.Red, Colors.Orange, Colors.Yellow, Colors.Lime,
+                                   Colors.Cyan, Colors.Magenta, Colors.White, Colors.HotPink];
+            BuildIndicator.Background = new SolidColorBrush(debugColors[rng.Next(debugColors.Length)]);
+            Logger.Log($"[App] Started (build: {buildTime:HH:mm:ss})");
+        }
+        catch { Logger.Log("[App] Started"); }
+
         AccessibilityHelper.DisableAccessibilityShortcuts();
         _lockScreenHelper.Enable();
         _keyboardHook.Install();
@@ -131,14 +143,13 @@ public partial class MainWindow : Window
 
     private void OnCtrlAltDeleteDetected()
     {
-        // Called from hook thread — restore settings immediately in case End Task follows.
-        // BeginInvoke is non-blocking so the hook returns fast (avoids LowLevelHooksTimeout).
-        Dispatcher.BeginInvoke(() =>
-        {
-            _lockScreenHelper.Restore();
-            AccessibilityHelper.RestoreAccessibilityShortcuts();
-            Logger.Log("[App] Ctrl+Alt+Delete cleanup complete");
-        });
+        // Called from hook thread. Restore settings synchronously here — don't use
+        // Dispatcher.BeginInvoke because the security screen may kill our message pump
+        // before the dispatcher gets a chance to run.
+        // Registry writes don't need the UI thread.
+        _lockScreenHelper.Restore();
+        AccessibilityHelper.RestoreAccessibilityShortcuts();
+        Logger.Log("[App] Ctrl+Alt+Delete cleanup complete (sync)");
     }
     
     private void Window_Activated(object sender, EventArgs e)

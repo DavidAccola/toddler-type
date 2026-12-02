@@ -48,5 +48,15 @@
                 </FlowDocument>
             </RichTextBox>
         </ScrollViewer>
+        <!-- DEBUG: Build indicator — unique color each build so you know you're on a fresh version.
+             Remove before shipping by removing this element and the Window_Loaded code that sets it. -->
+        <Border x:Name="BuildIndicator"
+                Width="20" Height="20"
+                CornerRadius="10"
+                VerticalAlignment="Top"
+                HorizontalAlignment="Right"
+                Margin="10"
+                IsHitTestVisible="False"
+                Opacity="0.7"/>
     </Grid>
 </Window>
