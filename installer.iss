@@ -18,6 +18,10 @@ DefaultDirName={localappdata}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+; Allow user to optionally elevate to admin at install time.
+; If they choose admin install, the Win+L disable registry entry is set.
+; If they install without admin, everything else works fine — just no Win+L blocking.
+PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=installer-output
 OutputBaseFilename=ToddlerType Setup v{#MyAppVersion}
 SetupIconFile=ToddlerType\assets\toddlertype.ico
@@ -50,5 +54,14 @@ Source: "{#PublishDir}\wpfgfx_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
+[Registry]
+; Disable Win+L (Fn+F9) lock screen shortcut while ToddlerType is installed.
+; Only applied when the installer is run as administrator (via the elevation dialog above).
+; Automatically removed on uninstall.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Policies\System"; \
+  ValueType: dword; ValueName: "DisableLockWorkstation"; ValueData: 1; \
+  Flags: uninsdeletevalue; Check: IsAdminInstallMode
+
 [Run]
+; Launch ToddlerType after install
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch ToddlerType"; Flags: nowait postinstall skipifsilent
