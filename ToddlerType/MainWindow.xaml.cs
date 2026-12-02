@@ -147,12 +147,11 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             var delay = (DateTime.Now - queuedAt).TotalMilliseconds;
-            if (delay > 50)
-                Logger.Log($"[Key] DISPATCHER DELAY {delay:F0}ms ch='{keyInfo.Character}' vk=0x{keyInfo.VirtualKey:X}");
+            if (delay > 100)
+                Logger.Log($"[Key] DISPATCHER DELAY {delay:F0}ms ch='{keyInfo.Character}'");
             
             try
             {
-                Logger.Log($"[Key] ch='{keyInfo.Character}' vk=0x{keyInfo.VirtualKey:X} focused={TypeArea.IsFocused} hasKbFocus={TypeArea.IsKeyboardFocused}");
                 
                 if (keyInfo.IsBackspace)
                     HandleBackspace();

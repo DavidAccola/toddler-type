@@ -268,7 +268,6 @@ public class KeyboardHook : IDisposable
         if (vkCode == VK_CONTROL || vkCode == VK_LCONTROL || vkCode == VK_RCONTROL ||
             vkCode == VK_MENU || vkCode == VK_LMENU || vkCode == VK_RMENU)
         {
-            Logger.Log($"[KeyboardHook] Blocked standalone modifier vk=0x{vkCode:X}");
             return (IntPtr)1;
         }
 
