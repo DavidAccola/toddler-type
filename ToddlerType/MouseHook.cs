@@ -37,8 +37,6 @@ public class MouseHook : IDisposable
     private const int WH_MOUSE_LL = 14;
     
     // Mouse messages
-    private const int WM_LBUTTONDOWN = 0x0201;
-    private const int WM_RBUTTONDOWN = 0x0204;
     private const int WM_MBUTTONDOWN = 0x0207;
     private const int WM_MBUTTONUP   = 0x0208;
     private const int WM_XBUTTONDOWN = 0x020B;
@@ -104,16 +102,6 @@ public class MouseHook : IDisposable
             // Block scroll wheel — prevents it from fighting the smooth scroll animation
             if (msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL)
                 return (IntPtr)1;
-        }
-        else if (nCode >= 0 && !IsAppForeground)
-        {
-            int msg = (int)wParam;
-            // Log any clicks when not in foreground — helps diagnose what causes deactivation
-            if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN)
-            {
-                var fg = GetForegroundWindow();
-                Logger.Log($"[MouseHook] Click while not foreground msg=0x{msg:X} fg=0x{fg:X} ours=0x{MainWindowHandle:X}");
-            }
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);

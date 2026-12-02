@@ -87,9 +87,7 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        Logger.Clear(); // Fresh log each session
         Logger.Log("[App] Started");
-        
         AccessibilityHelper.DisableAccessibilityShortcuts();
         _keyboardHook.Install();
         _mouseHook.Install();
@@ -129,30 +127,22 @@ public partial class MainWindow : Window
     
     private void Window_Activated(object sender, EventArgs e)
     {
-        Logger.Log("[App] Activated (gained focus)");
         Topmost = true;
         TypeArea.Focus();
     }
     
     private void Window_Deactivated(object sender, EventArgs e)
     {
-        Logger.Log("[App] Deactivated (lost focus)");
         // Let Ctrl+Alt+Del security screen show on top
         Topmost = false;
     }
 
     private void OnKeyPressed(KeyboardHook.KeyEventInfo keyInfo)
     {
-        var queuedAt = DateTime.Now;
         Dispatcher.BeginInvoke(() =>
         {
-            var delay = (DateTime.Now - queuedAt).TotalMilliseconds;
-            if (delay > 100)
-                Logger.Log($"[Key] DISPATCHER DELAY {delay:F0}ms ch='{keyInfo.Character}'");
-            
             try
             {
-                
                 if (keyInfo.IsBackspace)
                     HandleBackspace();
                 else if (keyInfo.IsDelete)
@@ -170,7 +160,6 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 Logger.Log($"[Key] EXCEPTION: {ex.GetType().Name}: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"Key error: {ex.Message}");
             }
         });
     }
@@ -290,23 +279,9 @@ public partial class MainWindow : Window
 
     // ── Scroll logic ──────────────────────────────────────────────────────────
 
-    private int _scrollCallCount = 0;
-    private DateTime _scrollCallWindowStart = DateTime.Now;
-
     private void ScrollToBottom()
     {
         if (_scrollAnimator == null) return;
-        
-        // Count how many scroll calls happen per second — runaway could indicate dispatcher backup
-        _scrollCallCount++;
-        if ((DateTime.Now - _scrollCallWindowStart).TotalSeconds >= 1.0)
-        {
-            if (_scrollCallCount > 30)
-                Logger.Log($"[Scroll] WARNING: {_scrollCallCount} scroll calls in last second");
-            _scrollCallCount = 0;
-            _scrollCallWindowStart = DateTime.Now;
-        }
-        
         var target = OuterScroll.ScrollableHeight;
         if (target > OuterScroll.VerticalOffset)
             _scrollAnimator.ScrollTo(target);

@@ -59,9 +59,8 @@ public class ScrollAnimator
     private void OnRendering(object? sender, EventArgs e)
     {
         _frameCount++;
-        if (_frameCount > 300) // 5 seconds at 60fps — should never happen
+        if (_frameCount > 300) // Safety: 5 seconds at 60fps — force stop if stuck
         {
-            Logger.Log($"[Scroll] WARNING: animation running for {_frameCount} frames, forcing stop. target={_targetOffset:F1} current={_scrollViewer.VerticalOffset:F1}");
             _scrollViewer.ScrollToVerticalOffset(_targetOffset);
             StopAnimation();
             return;
