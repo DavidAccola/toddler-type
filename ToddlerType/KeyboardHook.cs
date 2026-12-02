@@ -50,6 +50,12 @@ public class KeyboardHook : IDisposable
     private const int VK_SHIFT = 0x10;
     private const int VK_CONTROL = 0x11;
     private const int VK_MENU = 0x12;      // Alt
+    private const int VK_LSHIFT = 0xA0;
+    private const int VK_RSHIFT = 0xA1;
+    private const int VK_LCONTROL = 0xA2;
+    private const int VK_RCONTROL = 0xA3;
+    private const int VK_LMENU = 0xA4;     // Left Alt
+    private const int VK_RMENU = 0xA5;     // Right Alt
     private const int VK_PAUSE = 0x13;
     private const int VK_CAPITAL = 0x14;   // Caps Lock
     private const int VK_ESCAPE = 0x1B;
@@ -251,10 +257,20 @@ public class KeyboardHook : IDisposable
         if (isAltHeld)
             return (IntPtr)1;
 
-        // Let modifier-only keys pass through silently (needed for Shift/CapsLock to work)
-        if (vkCode == VK_SHIFT || vkCode == VK_CONTROL || vkCode == VK_MENU ||
+        // Let Shift and CapsLock through (needed for uppercase letters)
+        // Block Ctrl and Alt — they serve no purpose in a toddler typing app,
+        // and passing them through causes Windows to steal focus via registered hotkeys
+        if (vkCode == VK_SHIFT || vkCode == VK_LSHIFT || vkCode == VK_RSHIFT ||
             vkCode == VK_CAPITAL || vkCode == VK_NUMLOCK || vkCode == VK_SCROLL)
             return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+
+        // Block Ctrl and Alt keys themselves (not just combos)
+        if (vkCode == VK_CONTROL || vkCode == VK_LCONTROL || vkCode == VK_RCONTROL ||
+            vkCode == VK_MENU || vkCode == VK_LMENU || vkCode == VK_RMENU)
+        {
+            Logger.Log($"[KeyboardHook] Blocked standalone modifier vk=0x{vkCode:X}");
+            return (IntPtr)1;
+        }
 
         // TYPING KEY HANDLING — always, regardless of foreground state
         if (!isKeyDown)
