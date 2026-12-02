@@ -18,10 +18,9 @@ DefaultDirName={localappdata}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-; Allow user to optionally elevate to admin at install time.
-; If they choose admin install, the Win+L disable registry entry is set.
-; If they install without admin, everything else works fine — just no Win+L blocking.
-PrivilegesRequiredOverridesAllowed=dialog
+; No dialog asking "install for all users vs just me" — that generic prompt
+; doesn't explain WHY you'd want admin. Instead we show an info page explaining it.
+InfoBeforeFile=installer_info.txt
 OutputDir=installer-output
 OutputBaseFilename=ToddlerType Setup v{#MyAppVersion}
 SetupIconFile=ToddlerType\assets\toddlertype.ico
