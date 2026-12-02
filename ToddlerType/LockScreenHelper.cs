@@ -34,6 +34,7 @@ public sealed class LockScreenHelper : IDisposable
     private int? _originalValue;
     private bool _disabled;
     private bool _disposed;
+    private bool _permissionDenied; // stop retrying if registry is locked down
 
     // ── Public lifecycle ──────────────────────────────────────────────────────
 
@@ -94,19 +95,25 @@ public sealed class LockScreenHelper : IDisposable
 
     private void DisableLock()
     {
+        if (_permissionDenied) return; // already know it won't work — don't keep trying
+
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RegPath);
             var current = key?.GetValue(RegValue);
             _originalValue = current is int i ? i : null;
 
-            // Persist BEFORE changing
             PersistToDisk();
 
             key?.SetValue(RegValue, 1, RegistryValueKind.DWord);
             _disabled = true;
 
             Logger.Log($"[LockScreen] Disabled lock workstation. Original value: {(_originalValue?.ToString() ?? "not set")}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _permissionDenied = true;
+            Logger.Log("[LockScreen] Registry access denied — won't retry. Install as admin to enable Win+L blocking.");
         }
         catch (Exception ex)
         {
