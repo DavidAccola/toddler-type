@@ -20,7 +20,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ; No dialog asking "install for all users vs just me" — that generic prompt
 ; doesn't explain WHY you'd want admin. Instead we show an info page explaining it.
-InfoBeforeFile=installer_info.txt
+InfoBeforeFile=installer_info.rtf
 OutputDir=installer-output
 OutputBaseFilename=ToddlerType Setup v{#MyAppVersion}
 SetupIconFile=ToddlerType\assets\toddlertype.ico
