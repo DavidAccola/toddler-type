@@ -137,15 +137,19 @@ public partial class MainWindow : Window
     private void Window_Deactivated(object sender, EventArgs e)
     {
         Logger.Log("[App] Deactivated (lost focus)");
-        // Don't set Topmost=false anymore — keeping it true means the window
-        // stays visible and typing continues to work even if something briefly
-        // steals focus (notifications, background apps, etc.)
+        // Let Ctrl+Alt+Del security screen show on top
+        Topmost = false;
     }
 
     private void OnKeyPressed(KeyboardHook.KeyEventInfo keyInfo)
     {
+        var queuedAt = DateTime.Now;
         Dispatcher.BeginInvoke(() =>
         {
+            var delay = (DateTime.Now - queuedAt).TotalMilliseconds;
+            if (delay > 50)
+                Logger.Log($"[Key] DISPATCHER DELAY {delay:F0}ms ch='{keyInfo.Character}' vk=0x{keyInfo.VirtualKey:X}");
+            
             try
             {
                 Logger.Log($"[Key] ch='{keyInfo.Character}' vk=0x{keyInfo.VirtualKey:X} focused={TypeArea.IsFocused} hasKbFocus={TypeArea.IsKeyboardFocused}");
@@ -287,9 +291,23 @@ public partial class MainWindow : Window
 
     // ── Scroll logic ──────────────────────────────────────────────────────────
 
+    private int _scrollCallCount = 0;
+    private DateTime _scrollCallWindowStart = DateTime.Now;
+
     private void ScrollToBottom()
     {
         if (_scrollAnimator == null) return;
+        
+        // Count how many scroll calls happen per second — runaway could indicate dispatcher backup
+        _scrollCallCount++;
+        if ((DateTime.Now - _scrollCallWindowStart).TotalSeconds >= 1.0)
+        {
+            if (_scrollCallCount > 30)
+                Logger.Log($"[Scroll] WARNING: {_scrollCallCount} scroll calls in last second");
+            _scrollCallCount = 0;
+            _scrollCallWindowStart = DateTime.Now;
+        }
+        
         var target = OuterScroll.ScrollableHeight;
         if (target > OuterScroll.VerticalOffset)
             _scrollAnimator.ScrollTo(target);

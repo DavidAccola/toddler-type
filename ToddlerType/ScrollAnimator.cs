@@ -49,12 +49,23 @@ public class ScrollAnimator
         if (!_isAnimating)
         {
             _isAnimating = true;
+            _frameCount = 0;
             CompositionTarget.Rendering += OnRendering;
         }
     }
 
+    private int _frameCount = 0;
+
     private void OnRendering(object? sender, EventArgs e)
     {
+        _frameCount++;
+        if (_frameCount > 300) // 5 seconds at 60fps — should never happen
+        {
+            Logger.Log($"[Scroll] WARNING: animation running for {_frameCount} frames, forcing stop. target={_targetOffset:F1} current={_scrollViewer.VerticalOffset:F1}");
+            _scrollViewer.ScrollToVerticalOffset(_targetOffset);
+            StopAnimation();
+            return;
+        }
         double current = _scrollViewer.VerticalOffset;
         double delta = _targetOffset - current;
 
