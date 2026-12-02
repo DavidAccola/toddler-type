@@ -10,6 +10,7 @@ public partial class MainWindow : Window
 {
     private readonly KeyboardHook _keyboardHook;
     private readonly MouseHook _mouseHook;
+    private readonly LockScreenHelper _lockScreenHelper = new();
     private readonly Random _random = new();
     
     // Bright, vibrant colors that toddlers love
@@ -89,6 +90,7 @@ public partial class MainWindow : Window
     {
         Logger.Log("[App] Started");
         AccessibilityHelper.DisableAccessibilityShortcuts();
+        _lockScreenHelper.Enable();
         _keyboardHook.Install();
         _mouseHook.Install();
         TypeArea.Focus();
@@ -122,6 +124,7 @@ public partial class MainWindow : Window
     {
         _keyboardHook.Dispose();
         _mouseHook.Dispose();
+        _lockScreenHelper.Dispose();
         AccessibilityHelper.RestoreAccessibilityShortcuts();
     }
     

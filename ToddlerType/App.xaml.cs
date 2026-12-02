@@ -8,8 +8,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         
-        // Restore accessibility settings if the app crashes —
-        // the disk backup handles the case where even this handler doesn't run
+        // Restore settings if the app crashes.
+        // LockScreenHelper also has disk-based crash recovery (restores on next launch).
         AppDomain.CurrentDomain.UnhandledException += (_, _) =>
             AccessibilityHelper.RestoreAccessibilityShortcuts();
         
