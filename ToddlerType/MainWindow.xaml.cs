@@ -89,7 +89,8 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        // DEBUG: Unique color dot each build — seed from exe timestamp so it changes every publish
+        // DEBUG: Unique color dot each build — only shown in Debug builds
+#if DEBUG
         try
         {
             var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName;
@@ -98,9 +99,13 @@ public partial class MainWindow : Window
             Color[] debugColors = [Colors.Red, Colors.Orange, Colors.Yellow, Colors.Lime,
                                    Colors.Cyan, Colors.Magenta, Colors.White, Colors.HotPink];
             BuildIndicator.Background = new SolidColorBrush(debugColors[rng.Next(debugColors.Length)]);
+            BuildIndicator.Visibility = System.Windows.Visibility.Visible;
             Logger.Log($"[App] Started (build: {buildTime:HH:mm:ss})");
         }
         catch { Logger.Log("[App] Started"); }
+#else
+        Logger.Log("[App] Started");
+#endif
 
         AccessibilityHelper.DisableAccessibilityShortcuts();
         _lockScreenHelper.Enable();
