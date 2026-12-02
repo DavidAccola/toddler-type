@@ -137,8 +137,9 @@ public partial class MainWindow : Window
     private void Window_Deactivated(object sender, EventArgs e)
     {
         Logger.Log("[App] Deactivated (lost focus)");
-        // Let Task Manager / Ctrl+Alt+Del show on top
-        Topmost = false;
+        // Don't set Topmost=false anymore — keeping it true means the window
+        // stays visible and typing continues to work even if something briefly
+        // steals focus (notifications, background apps, etc.)
     }
 
     private void OnKeyPressed(KeyboardHook.KeyEventInfo keyInfo)
