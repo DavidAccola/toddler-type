@@ -166,11 +166,11 @@ public partial class MainWindow : Window
 
     private void InsertCharacter(char ch)
     {
-        // Get the current paragraph (create one if needed)
         var para = GetOrCreateParagraph();
         
-        // Snapshot the caret TextPointer with Forward gravity so we can relocate after insert
-        var insertAt = TypeArea.CaretPosition.GetInsertionPosition(LogicalDirection.Forward);
+        // Snapshot the caret position before insertion — used to find which inline
+        // to insert before (not the insertion target itself)
+        var caretAnchor = TypeArea.CaretPosition.GetInsertionPosition(LogicalDirection.Forward);
         
         // Create a Run with the color set BEFORE insertion (avoids white override)
         var run = new Run(ch.ToString())
@@ -178,41 +178,31 @@ public partial class MainWindow : Window
             Foreground = GetRandomBrightBrush()
         };
         
-        // Find whether we're inserting mid-paragraph or at the end
-        // We do this by walking the Inlines and finding where the caret sits
-        Inline? inlineAfterCaret = GetInlineAfterCaret(para, insertAt);
+        Inline? inlineAfterCaret = GetInlineAfterCaret(para, caretAnchor);
         
         if (inlineAfterCaret == null)
-        {
-            // Caret is at end — just append
             para.Inlines.Add(run);
-        }
         else
-        {
-            // Caret is mid-paragraph — insert before that inline
             para.Inlines.InsertBefore(inlineAfterCaret, run);
-        }
         
         // CRITICAL: explicitly move caret to end of the inserted Run
-        // This is what fixes the "typing backwards" bug —
-        // programmatic insertions do NOT move the caret automatically
+        // Programmatic insertions do NOT move the caret automatically
         TypeArea.CaretPosition = run.ContentEnd;
     }
 
     private void InsertLineBreak()
     {
         var para = GetOrCreateParagraph();
-        var insertAt = TypeArea.CaretPosition.GetInsertionPosition(LogicalDirection.Forward);
+        var caretAnchor = TypeArea.CaretPosition.GetInsertionPosition(LogicalDirection.Forward);
         
         var lb = new LineBreak();
         
-        Inline? inlineAfterCaret = GetInlineAfterCaret(para, insertAt);
+        Inline? inlineAfterCaret = GetInlineAfterCaret(para, caretAnchor);
         if (inlineAfterCaret == null)
             para.Inlines.Add(lb);
         else
             para.Inlines.InsertBefore(inlineAfterCaret, lb);
         
-        // Move caret after the line break
         TypeArea.CaretPosition = lb.ContentEnd;
     }
 

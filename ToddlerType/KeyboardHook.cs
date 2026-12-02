@@ -39,9 +39,7 @@ public class KeyboardHook : IDisposable
 
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
-    private const int WM_KEYUP = 0x0101;
     private const int WM_SYSKEYDOWN = 0x0104;
-    private const int WM_SYSKEYUP = 0x0105;
 
     // Virtual key codes
     private const int VK_BACK = 0x08;      // Backspace
@@ -112,10 +110,13 @@ public class KeyboardHook : IDisposable
     /// </summary>
     public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
 
-    private bool IsAppForeground =>
-        MainWindowHandle == IntPtr.Zero ||
-        GetForegroundWindow() == MainWindowHandle ||
-        GetAncestor(GetForegroundWindow(), GA_ROOT) == MainWindowHandle;
+    private bool IsAppForeground {
+        get {
+            if (MainWindowHandle == IntPtr.Zero) return true;
+            var fg = GetForegroundWindow();
+            return fg == MainWindowHandle || GetAncestor(fg, GA_ROOT) == MainWindowHandle;
+        }
+    }
 
     /// <summary>
     /// Event fired when a valid typing key is pressed. 

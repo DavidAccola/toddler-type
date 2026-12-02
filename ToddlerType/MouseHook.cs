@@ -56,10 +56,13 @@ public class MouseHook : IDisposable
     /// </summary>
     public IntPtr MainWindowHandle { get; set; } = IntPtr.Zero;
 
-    private bool IsAppForeground =>
-        MainWindowHandle == IntPtr.Zero ||
-        GetForegroundWindow() == MainWindowHandle ||
-        GetAncestor(GetForegroundWindow(), GA_ROOT) == MainWindowHandle;
+    private bool IsAppForeground {
+        get {
+            if (MainWindowHandle == IntPtr.Zero) return true;
+            var fg = GetForegroundWindow();
+            return fg == MainWindowHandle || GetAncestor(fg, GA_ROOT) == MainWindowHandle;
+        }
+    }
 
     public void Install()
     {

@@ -49,7 +49,6 @@ public class ScrollAnimator
         if (!_isAnimating)
         {
             _isAnimating = true;
-            _frameCount = 0;
             CompositionTarget.Rendering += OnRendering;
         }
     }
@@ -83,5 +82,6 @@ public class ScrollAnimator
     {
         CompositionTarget.Rendering -= OnRendering;
         _isAnimating = false;
+        _frameCount = 0;
     }
 }

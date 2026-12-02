@@ -37,9 +37,4 @@ public static class Logger
         }
         catch { }
     }
-
-    public static void Clear()
-    {
-        try { File.Delete(LogPath); } catch { }
-    }
 }
