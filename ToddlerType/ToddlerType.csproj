@@ -9,6 +9,7 @@
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Application icon for the EXE -->
     <ApplicationIcon>assets\toddlertype.ico</ApplicationIcon>
     <AssemblyTitle>ToddlerType</AssemblyTitle>
     <Product>ToddlerType</Product>
