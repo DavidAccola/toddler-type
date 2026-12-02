@@ -233,21 +233,30 @@ public class KeyboardHook : IDisposable
         if (isCtrlHeld && vkCode == VK_ESCAPE)
             return (IntPtr)1;
 
-        // BLOCK: All function keys F1-F12
-        if (vkCode >= VK_F1 && vkCode <= VK_F12)
+        // BLOCK: All function keys F1-F24
+        if (vkCode >= VK_F1 && vkCode <= 0x87)
             return (IntPtr)1;
 
         // BLOCK: Tab, Escape alone
         if (vkCode == VK_TAB || vkCode == VK_ESCAPE)
             return (IntPtr)1;
 
-        // BLOCK: Print Screen, Pause, context menu key
-        if (vkCode == VK_SNAPSHOT || vkCode == VK_PAUSE || vkCode == VK_APPS)
+        // BLOCK: Print Screen, Pause, context menu key, Help
+        if (vkCode == VK_SNAPSHOT || vkCode == VK_PAUSE || vkCode == VK_APPS || vkCode == 0x2F)
             return (IntPtr)1;
 
         // BLOCK: Insert, Page Up/Down, Home, End, arrow keys
         if (vkCode == VK_INSERT || vkCode == VK_PRIOR || vkCode == VK_NEXT || vkCode == VK_HOME || vkCode == VK_END
             || vkCode == VK_LEFT || vkCode == VK_UP || vkCode == VK_RIGHT || vkCode == VK_DOWN)
+            return (IntPtr)1;
+
+        // BLOCK: Sleep key — would put the computer to sleep mid-session
+        if (vkCode == 0x5F)
+            return (IntPtr)1;
+
+        // BLOCK: Browser keys (0xA6-0xAC), Volume/Media keys (0xAD-0xB3),
+        // and Launch keys (0xB4-0xB7) — all open other apps or steal focus
+        if (vkCode >= 0xA6 && vkCode <= 0xB7)
             return (IntPtr)1;
 
         // BLOCK: Any Ctrl+key combo except Ctrl+Shift+Del (already handled above)
