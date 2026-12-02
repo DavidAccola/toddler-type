@@ -137,9 +137,11 @@ public class KeyboardHook : IDisposable
 
         if (_hookHandle == IntPtr.Zero)
         {
+            Logger.Log($"[KeyboardHook] FAILED to install. Error: {Marshal.GetLastWin32Error()}");
             throw new InvalidOperationException($"Failed to install keyboard hook. Error: {Marshal.GetLastWin32Error()}");
         }
         
+        Logger.Log($"[KeyboardHook] Installed. Handle=0x{_hookHandle:X}");
         StartWatchdog();
     }
 
@@ -152,22 +154,21 @@ public class KeyboardHook : IDisposable
     {
         _watchdog = new System.Windows.Threading.DispatcherTimer
         {
-            // Reinstall every 10 seconds — cheap enough to not matter, frequent enough
-            // to recover quickly after a silent removal
             Interval = TimeSpan.FromSeconds(10)
         };
         _watchdog.Tick += (_, _) =>
         {
             if (_disposed || _hookProc == null) return;
             
-            // Reinstall the hook. If Windows silently removed it, this brings it back.
-            // If it's still alive, we're just cycling it — no functional difference.
+            var oldHandle = _hookHandle;
             if (_hookHandle != IntPtr.Zero)
                 UnhookWindowsHookEx(_hookHandle);
 
             using var curProcess = Process.GetCurrentProcess();
             using var curModule = curProcess.MainModule!;
             _hookHandle = SetWindowsHookEx(WH_KEYBOARD_LL, _hookProc, GetModuleHandle(curModule.ModuleName), 0);
+            
+            Logger.Log($"[KeyboardHook] Watchdog reinstall. Old=0x{oldHandle:X} New=0x{_hookHandle:X} Error={((_hookHandle==IntPtr.Zero)?Marshal.GetLastWin32Error():0)}");
         };
         _watchdog.Start();
     }
@@ -186,30 +187,34 @@ public class KeyboardHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && IsAppForeground)
+        if (nCode < 0)
+            return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+
+        var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+        int vkCode = (int)hookStruct.vkCode;
+        int msg = (int)wParam;
+
+        bool isKeyDown = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+        bool isAltHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+        bool isCtrlHeld = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+        bool isShiftHeld = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+        bool inForeground = IsAppForeground;
+
+        // SECRET EXIT: Ctrl+Shift+Delete — only when we're foreground
+        if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isShiftHeld && inForeground)
         {
-            var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-            int vkCode = (int)hookStruct.vkCode;
-            int msg = (int)wParam;
-
-            bool isKeyDown = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
-            bool isAltHeld = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-            bool isCtrlHeld = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
-            bool isShiftHeld = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
-
-            // SECRET EXIT: Ctrl+Shift+Delete
-            if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isShiftHeld)
+            Logger.Log($"[KeyboardHook] EXIT combo detected");
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
             {
-                // BeginInvoke (async) — never block the hook thread waiting for the UI thread.
-                // A synchronous Invoke here could exceed Windows' LowLevelHooksTimeout
-                // and cause the hook to be silently removed.
-                System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
-                {
-                    System.Windows.Application.Current.Shutdown();
-                });
-                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
-            }
+                System.Windows.Application.Current.Shutdown();
+            });
+            return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+        }
 
+        // SYSTEM KEY BLOCKING — only when we're in the foreground.
+        // When not in foreground, let system keys through so the user can use other apps.
+        if (inForeground)
+        {
             // BLOCK: Windows keys always
             if (vkCode == VK_LWIN || vkCode == VK_RWIN)
                 return (IntPtr)1;
@@ -234,7 +239,7 @@ public class KeyboardHook : IDisposable
             if (vkCode == VK_SNAPSHOT || vkCode == VK_PAUSE || vkCode == VK_APPS)
                 return (IntPtr)1;
 
-            // BLOCK: Insert, Page Up/Down, Home, End, arrow keys — toddler uses mouse clicks to reposition
+            // BLOCK: Insert, Page Up/Down, Home, End, arrow keys
             if (vkCode == VK_INSERT || vkCode == VK_PRIOR || vkCode == VK_NEXT || vkCode == VK_HOME || vkCode == VK_END
                 || vkCode == VK_LEFT || vkCode == VK_UP || vkCode == VK_RIGHT || vkCode == VK_DOWN)
                 return (IntPtr)1;
@@ -246,24 +251,50 @@ public class KeyboardHook : IDisposable
             // BLOCK: Any Alt+key combo
             if (isAltHeld)
                 return (IntPtr)1;
+        }
 
-            // ALLOW and handle: Typing keys
-            if (isKeyDown)
+        // TYPING KEY HANDLING — always, regardless of foreground state.
+        // The window may be visually present even when technically "deactivated" —
+        // the toddler is still looking at it and expecting keys to work.
+        if (isKeyDown)
+        {
+            // Skip modifier-only keys — let them pass through silently
+            if (vkCode == VK_SHIFT || vkCode == VK_CONTROL || vkCode == VK_MENU ||
+                vkCode == VK_CAPITAL || vkCode == VK_NUMLOCK || vkCode == VK_SCROLL)
+                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+
+            // Skip non-typing keys when not in foreground (don't eat keystrokes from other apps)
+            // But when in foreground, we've already blocked them above, so this only
+            // catches edge cases like the rare unhandled vk codes.
+            if (!inForeground)
             {
-                char ch = '\0';
+                // Only handle actual character keys when not in foreground
+                bool isTypingKey = (vkCode >= 0x30 && vkCode <= 0x39) || // 0-9
+                                   (vkCode >= 0x41 && vkCode <= 0x5A) || // A-Z
+                                   (vkCode >= 0x60 && vkCode <= 0x6F) || // Numpad
+                                   vkCode == VK_SPACE || vkCode == VK_RETURN ||
+                                   vkCode == VK_BACK || vkCode == VK_DELETE ||
+                                   (vkCode >= 0xBA && vkCode <= 0xDF);   // OEM punctuation
+                if (!isTypingKey)
+                    return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+                
+                Logger.Log($"[KeyboardHook] Typing while not foreground vk=0x{vkCode:X}");
+            }
 
-                // Backspace
-                if (vkCode == VK_BACK)
-                {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\b' });
-                    return (IntPtr)1; // Handle it ourselves
-                }
+            char ch = '\0';
 
-                // Delete
-                if (vkCode == VK_DELETE)
-                {
-                    KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\x7F' });
-                    return (IntPtr)1;
+            // Backspace
+            if (vkCode == VK_BACK)
+            {
+                KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\b' });
+                return (IntPtr)1;
+            }
+
+            // Delete
+            if (vkCode == VK_DELETE)
+            {
+                KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = '\x7F' });
+                return (IntPtr)1;
                 }
 
                 // Enter
@@ -364,15 +395,6 @@ public class KeyboardHook : IDisposable
                     KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
                     return (IntPtr)1;
                 }
-            }
-
-            // Block modifier keys from doing anything on their own
-            if (vkCode == VK_SHIFT || vkCode == VK_CONTROL || vkCode == VK_MENU ||
-                vkCode == VK_CAPITAL || vkCode == VK_NUMLOCK || vkCode == VK_SCROLL)
-            {
-                // Let these through so shift/caps work, but don't fire events
-                return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
-            }
         }
 
         return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
