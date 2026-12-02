@@ -119,6 +119,12 @@ public class KeyboardHook : IDisposable
     }
 
     /// <summary>
+    /// Fired when Ctrl+Alt+Delete is detected (all three physically held).
+    /// Cannot block it — it's kernel-level — but we can clean up before End Task hits.
+    /// </summary>
+    public event Action? CtrlAltDeleteDetected;
+
+    /// <summary>
     /// Event fired when a valid typing key is pressed. 
     /// The char parameter is the character to insert (or '\b' for backspace, '\x7F' for delete).
     /// </summary>
@@ -214,6 +220,16 @@ public class KeyboardHook : IDisposable
             {
                 System.Windows.Application.Current.Shutdown();
             });
+            return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+        }
+
+        // Ctrl+Alt+Delete detection — cannot block (kernel-level SAS), but we
+        // can fire cleanup immediately so settings are restored before End Task hits.
+        // GetAsyncKeyState reads physical key state regardless of what our hook did.
+        if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isAltHeld)
+        {
+            Logger.Log("[KeyboardHook] Ctrl+Alt+Delete detected — firing cleanup");
+            CtrlAltDeleteDetected?.Invoke();
             return CallNextHookEx(_hookHandle, nCode, wParam, lParam);
         }
 

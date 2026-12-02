@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         
         _keyboardHook = new KeyboardHook();
         _keyboardHook.KeyPressed += OnKeyPressed;
+        _keyboardHook.CtrlAltDeleteDetected += OnCtrlAltDeleteDetected;
         
         _mouseHook = new MouseHook();
         
@@ -126,6 +127,18 @@ public partial class MainWindow : Window
         _mouseHook.Dispose();
         _lockScreenHelper.Dispose();
         AccessibilityHelper.RestoreAccessibilityShortcuts();
+    }
+
+    private void OnCtrlAltDeleteDetected()
+    {
+        // Called from hook thread — restore settings immediately in case End Task follows.
+        // BeginInvoke is non-blocking so the hook returns fast (avoids LowLevelHooksTimeout).
+        Dispatcher.BeginInvoke(() =>
+        {
+            _lockScreenHelper.Restore();
+            AccessibilityHelper.RestoreAccessibilityShortcuts();
+            Logger.Log("[App] Ctrl+Alt+Delete cleanup complete");
+        });
     }
     
     private void Window_Activated(object sender, EventArgs e)
