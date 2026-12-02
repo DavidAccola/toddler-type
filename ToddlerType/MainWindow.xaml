@@ -57,22 +57,5 @@
                 Margin="10"
                 IsHitTestVisible="False"
                 Opacity="0.7"/>
-
-        <!-- Update notification — shown only when a new version is available on GitHub -->
-        <Border x:Name="UpdateBanner"
-                Visibility="Collapsed"
-                Background="#CC1a73e8"
-                VerticalAlignment="Top"
-                HorizontalAlignment="Center"
-                CornerRadius="0,0,8,8"
-                Padding="16,8"
-                Cursor="Hand"
-                MouseLeftButtonDown="UpdateBanner_Click">
-            <TextBlock x:Name="UpdateText"
-                       Foreground="White"
-                       FontSize="16"
-                       FontFamily="Segoe UI"
-                       Text="Update available — click to download"/>
-        </Border>
     </Grid>
 </Window>

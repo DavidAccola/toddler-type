@@ -131,20 +131,6 @@ public partial class MainWindow : Window
         };
 
         _scrollAnimator = new ScrollAnimator(OuterScroll);
-
-        // Check for updates in background — won't block startup
-        UpdateChecker.UpdateAvailable += version =>
-        {
-            UpdateText.Text = $"Update v{version} available — click to download";
-            UpdateBanner.Visibility = System.Windows.Visibility.Visible;
-            Logger.Log($"[Update] Banner shown for v{version}");
-        };
-        UpdateChecker.CheckInBackground(Dispatcher);
-    }
-
-    private void UpdateBanner_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        UpdateChecker.OpenReleasesPage();
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
