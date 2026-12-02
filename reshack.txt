@@ -1,9 +1,0 @@
-[FILENAMES]
-Exe=D:\Tools\ToddlerType\ToddlerType\bin\Release\net8.0-windows\win-x64\publish\ToddlerType.exe
-SaveAs=D:\Tools\ToddlerType\ToddlerType\bin\Release\net8.0-windows\win-x64\publish\ToddlerType.exe
-Log=D:\Tools\ToddlerType\reshack_log.txt
-
-[ACTIONS]
--addoverwrite
--res,D:\Tools\ToddlerType\ToddlerType\assets\toddlertype.ico
--mask,ICONGROUP,MAINICON,0
