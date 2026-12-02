@@ -98,6 +98,7 @@ public class KeyboardHook : IDisposable
     private IntPtr _hookHandle = IntPtr.Zero;
     private LowLevelKeyboardProc? _hookProc;
     private bool _disposed;
+    private System.Windows.Threading.DispatcherTimer? _watchdog;
 
     /// <summary>
     /// Set to the main window's HWND after the window is loaded.
@@ -138,10 +139,44 @@ public class KeyboardHook : IDisposable
         {
             throw new InvalidOperationException($"Failed to install keyboard hook. Error: {Marshal.GetLastWin32Error()}");
         }
+        
+        StartWatchdog();
+    }
+
+    /// <summary>
+    /// Windows silently removes WH_KEYBOARD_LL hooks that exceed LowLevelHooksTimeout
+    /// (~300ms on Windows 7+). There is no notification to the app.
+    /// This watchdog periodically reinstalls the hook to guarantee it stays alive.
+    /// </summary>
+    private void StartWatchdog()
+    {
+        _watchdog = new System.Windows.Threading.DispatcherTimer
+        {
+            // Reinstall every 10 seconds — cheap enough to not matter, frequent enough
+            // to recover quickly after a silent removal
+            Interval = TimeSpan.FromSeconds(10)
+        };
+        _watchdog.Tick += (_, _) =>
+        {
+            if (_disposed || _hookProc == null) return;
+            
+            // Reinstall the hook. If Windows silently removed it, this brings it back.
+            // If it's still alive, we're just cycling it — no functional difference.
+            if (_hookHandle != IntPtr.Zero)
+                UnhookWindowsHookEx(_hookHandle);
+
+            using var curProcess = Process.GetCurrentProcess();
+            using var curModule = curProcess.MainModule!;
+            _hookHandle = SetWindowsHookEx(WH_KEYBOARD_LL, _hookProc, GetModuleHandle(curModule.ModuleName), 0);
+        };
+        _watchdog.Start();
     }
 
     public void Uninstall()
     {
+        _watchdog?.Stop();
+        _watchdog = null;
+        
         if (_hookHandle != IntPtr.Zero)
         {
             UnhookWindowsHookEx(_hookHandle);
@@ -165,7 +200,10 @@ public class KeyboardHook : IDisposable
             // SECRET EXIT: Ctrl+Shift+Delete
             if (isKeyDown && vkCode == VK_DELETE && isCtrlHeld && isShiftHeld)
             {
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                // BeginInvoke (async) — never block the hook thread waiting for the UI thread.
+                // A synchronous Invoke here could exceed Windows' LowLevelHooksTimeout
+                // and cause the hook to be silently removed.
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
                 {
                     System.Windows.Application.Current.Shutdown();
                 });
