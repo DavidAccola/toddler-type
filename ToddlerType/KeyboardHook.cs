@@ -30,6 +30,9 @@ public class KeyboardHook : IDisposable
     private static extern short GetAsyncKeyState(int vKey);
 
     [DllImport("user32.dll")]
+    private static extern short GetKeyState(int vKey);
+
+    [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
@@ -344,7 +347,9 @@ public class KeyboardHook : IDisposable
         // Letters A-Z
         if (vkCode >= 0x41 && vkCode <= 0x5A)
         {
-            bool capsLock = (GetAsyncKeyState(VK_CAPITAL) & 0x0001) != 0;
+            // GetKeyState (not GetAsyncKeyState) for toggle state:
+            // low bit = toggled on/off, high bit = currently held down
+            bool capsLock = (GetKeyState(VK_CAPITAL) & 0x0001) != 0;
             ch = (isShiftHeld ^ capsLock) ? (char)vkCode : (char)(vkCode + 32);
             KeyPressed?.Invoke(new KeyEventInfo { VirtualKey = vkCode, Character = ch });
             return (IntPtr)1;
