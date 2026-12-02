@@ -156,6 +156,10 @@ public partial class MainWindow : Window
     {
         Topmost = true;
         TypeArea.Focus();
+        // Re-enable protections in case they were restored by Ctrl+Alt+Delete detection
+        // but the user cancelled and came back to the app
+        _lockScreenHelper.Enable();
+        AccessibilityHelper.DisableAccessibilityShortcuts();
     }
     
     private void Window_Deactivated(object sender, EventArgs e)

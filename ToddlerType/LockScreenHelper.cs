@@ -45,6 +45,8 @@ public sealed class LockScreenHelper : IDisposable
     {
         RestoreFromDiskIfNeeded();
         DisableLock();
+        // Unsubscribe first to avoid double-subscription if called multiple times
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.SessionSwitch += OnSessionSwitch;
     }
 
