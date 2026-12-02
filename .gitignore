@@ -7,3 +7,4 @@ installer-output/
 
 *.txt
 !README.md
+!installer_info.txt

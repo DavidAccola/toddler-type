@@ -1,0 +1,13 @@
+ToddlerType works fully without administrator privileges.
+
+OPTIONAL: Run this installer as Administrator to also disable the
+Fn+F9 / Win+L keyboard shortcut that locks the screen. Without this,
+a toddler pressing Fn+F9 can accidentally lock the computer.
+
+To install with this feature:
+  Right-click the installer → "Run as administrator"
+
+To install without this feature (normal double-click):
+  Everything else works — only Fn+F9 blocking is skipped.
+
+This setting is automatically removed when you uninstall ToddlerType.
