@@ -24,6 +24,7 @@ InfoBeforeFile=installer_info.rtf
 OutputDir=installer-output
 OutputBaseFilename=ToddlerType Setup v{#MyAppVersion}
 SetupIconFile=ToddlerType\assets\toddlertype.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 VersionInfoVersion={#MyAppVersion}
 Compression=lzma
 SolidCompression=yes
